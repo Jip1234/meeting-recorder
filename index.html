@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>อัดเสียงประชุม · Weekly Meeting Recorder</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F766E">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { --ink:#1F2933; --muted:#64748B; --line:#E2E8F0; --bg:#F6F7F9; --card:#fff; --accent:#0F766E; --accent2:#0B5F59; --rec:#DC2626; --warn:#B45309; --ok:#15803D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Sarabun", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.5; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 22px; margin: 0; } h2 { font-size: 18px; margin: 0 0 10px; }
+  .en { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .muted, .small { color: var(--muted); } .small { font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label.f { display: block; font-size: 14px; margin: 10px 0 4px; }
+  select, input[type=password], input[type=text] { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #CBD5E1; border-radius: 8px; background: #fff; }
+  .btn { font: inherit; border: 1px solid #CBD5E1; background: #fff; color: var(--ink); padding: 9px 14px; border-radius: 8px; cursor: pointer; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; } .btn.primary:hover:not(:disabled) { background: var(--accent2); }
+  .btn.big { padding: 14px 22px; font-size: 18px; font-weight: 600; }
+  .btn.rec { background: var(--rec); border-color: var(--rec); color: #fff; }
+  .link { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+  .banner { border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: 14px; background: #F1F5F9; }
+  .banner.ok { background: #ECFDF5; color: #065F46; } .banner.warn { background: #FFFBEB; color: #92400E; } .banner.bad { background: #FEF2F2; color: #991B1B; }
+  .timer { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--rec); margin-right: 6px; animation: blink 1.2s infinite; vertical-align: middle; }
+  .dot.p { background: var(--warn); animation: none; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .meter { height: 10px; background: #E2E8F0; border-radius: 6px; overflow: hidden; margin: 10px 0; }
+  .meter > div { height: 100%; width: 0; background: var(--ok); transition: width .2s; }
+  ul.segs { list-style: none; padding: 0; margin: 8px 0 0; font-size: 14px; }
+  ul.segs li { padding: 4px 0; border-top: 1px dashed var(--line); }
+  .hidden { display: none !important; }
+  .sess { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>🎙 อัดเสียงประชุม<span class="en">Weekly Meeting · Live recorder</span></h1></div>
+    <div class="small" id="who"></div>
+  </header>
+
+  <section class="card hidden" id="login">
+    <h2>เข้าระบบ<span class="en">Sign in (same name and PIN as the Weekly Meeting app)</span></h2>
+    <label class="f" for="lname">ชื่อ · Name</label>
+    <select id="lname"><option value="">กำลังโหลด… · Loading…</option></select>
+    <label class="f" for="lpin">PIN</label>
+    <input type="password" id="lpin" inputmode="numeric" autocomplete="current-password">
+    <div class="row" style="margin-top:14px"><button class="btn primary" id="lgo">เข้าระบบ · Sign in</button><span class="small" id="lmsg"></span></div>
+  </section>
+
+  <section class="card hidden" id="setup">
+    <h2>เลือกประชุม<span class="en">Which meeting are you recording?</span></h2>
+    <div class="row"><select id="msel" style="flex:1;min-width:240px"></select><button class="btn" id="mref">↻</button></div>
+    <label class="row small" style="margin-top:12px"><input type="checkbox" id="keep"> ให้หน้าจอเปิดค้างไว้ระหว่างอัด (มือถือ) · Keep the screen on</label>
+    <div class="row" style="margin-top:14px"><button class="btn rec big" id="start">● เริ่มอัด · Record</button></div>
+    <div class="small" style="margin-top:10px">ใช้ไมค์ของเครื่องนี้ วางไว้กลางโต๊ะ · เสียงถูกเก็บในเครื่องทุก 5 วินาที และส่งขึ้น Google Drive ของบริษัททีละช่วง 9.5 นาทีระหว่างอัด
+      <span class="en">Uses this device's mic. Audio is saved on this device every 5 s and sent to the company's Google Drive every 9.5 min while recording.</span></div>
+  </section>
+
+  <section class="card hidden" id="recording">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0"><span class="dot" id="rdot"></span><span id="rstate">กำลังอัดเสียง · Recording</span></h2>
+      <div class="timer" id="rtime">0:00</div>
+    </div>
+    <div class="small" id="rmeeting"></div>
+    <div class="meter"><div id="rlevel"></div></div>
+    <div class="small" id="rinfo"></div>
+    <div class="banner bad hidden" id="rerr"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn big" id="pause">⏸ พัก · Pause</button>
+      <button class="btn big" id="mark">📌 เริ่มเรื่องใหม่ · New topic</button>
+      <button class="btn primary big" id="stop">⏹ จบการอัด · Stop</button>
+    </div>
+    <div class="small" style="margin-top:10px">สลับไปแท็บหรือแอปอื่นได้ เสียงยังอัดต่อ · <b>ห้ามปิดแท็บนี้</b> · ถ้าเบราว์เซอร์ปิดไปเอง เปิดหน้านี้ใหม่ เสียงที่อัดแล้วยังอยู่และจะส่งขึ้น Drive ต่อ
+      <span class="en">Other tabs/apps are fine — do not close this tab. If the browser closes, reopen this page: what was recorded is kept and uploaded.</span></div>
+    <div class="small" style="margin-top:6px">📌 กดเมื่อเปลี่ยนเรื่อง ช่วยแยกหัวข้อ ลืมกดก็ไม่เป็นไร · Press when the topic changes; missing one is fine.</div>
+  </section>
+
+  <section class="card hidden" id="install">
+    <div class="row" style="justify-content:space-between"><div>📱 ติดตั้งเป็นแอปบนมือถือ · Install on this phone<span class="en">Opens like an app from the home screen</span></div>
+      <button class="btn" id="inst">ติดตั้ง · Install</button></div>
+  </section>
+
+  <section class="card hidden" id="local">
+    <h2>เสียงในเครื่องนี้<span class="en">Recordings on this device</span></h2>
+    <div id="sessions"></div>
+  </section>
+
+  <section class="small muted">
+    เสียงจากหน้านี้ส่งไปที่แอป Weekly Meeting และเก็บในโฟลเดอร์ "Weekly Meeting · ไฟล์เสียงประชุม (Audio)" ใน Google Drive ของบริษัทเท่านั้น หน้านี้ไม่เก็บเสียงหรือข้อมูลประชุมไว้ที่อื่น
+    <span class="en">Audio from this page goes only to the Weekly Meeting app and the company's Google Drive audio folder.</span>
+  </section>
+</div>
+
+<script>
+'use strict';
+/* ───────── settings ───────── */
+const EXEC = 'https://script.google.com/macros/s/AKfycbzp-ZAo-xz-yh0l41Ha98CWTFrYZgghECSH4d-qPhl05_kiokdflLyPVmbjDOv2RJ3xbw/exec';
+const SEG_SEC = 570;               // a new piece every 9.5 min (the app transcribes pieces of up to 10 min)
+const CHUNK = 4 * 1024 * 1024;     // Drive upload part size (multiple of 256 KB)
+
+/* ───────── small helpers ───────── */
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const mmss = (s) => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const errMsg = (e) => (e && (e.message || e.name)) || String(e);
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const show = (id, on) => $(id).classList.toggle('hidden', !on);
+
+/* ───────── server (the Weekly Meeting web app) ───────── */
+const S = window.__S = { token: store.get('wmr_tok') || '', user: null, meetings: [], uploading: false };
+try { S.user = JSON.parse(store.get('wmr_user') || 'null'); } catch (e) { S.user = null; }
+async function call(fn, ...args) {
+  let res;
+  try { res = await fetch(EXEC, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn, args }) }); }
+  catch (e) { const er = new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ (เน็ตหลุด?) · Cannot reach the server'); er.net = true; throw er; }
+  let j;
+  try { j = await res.json(); } catch (e) { const er = new Error('เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ (' + res.status + ') · Unexpected server reply'); er.net = res.status >= 500; throw er; }
+  if (!j.ok) {
+    if (/SESSION_EXPIRED/.test(j.error)) { signOut(true); const er = new Error('หมดเวลาเข้าระบบ กรุณาเข้าใหม่ · Session expired, sign in again'); er.auth = true; throw er; }
+    throw new Error(j.error);
+  }
+  return j.result;
+}
+const api = (fn, ...args) => call(fn, S.token, ...args);
+
+/* ───────── this device's store (IndexedDB) ───────── */
+function db() {
+  if (!db.p) db.p = new Promise((res, rej) => {
+    const q = indexedDB.open('wm-recorder', 1);
+    q.onupgradeneeded = () => { const d = q.result; d.createObjectStore('sess', { keyPath: 'id' }); d.createObjectStore('chunks', { autoIncrement: true }).createIndex('sess', 'sess'); };
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }).catch((e) => { db.p = null; throw e; });
+  return db.p;
+}
+async function tx(name, mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => { const t = d.transaction(name, mode); const r = fn(t.objectStore(name)); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+}
+const putSess = (s) => tx('sess', 'readwrite', (st) => st.put(s));
+const allSess = async () => ((await tx('sess', 'readonly', (st) => st.getAll())) || []).sort((a, b) => b.startedAt - a.startedAt);
+async function segBlob(sess, seg) {
+  const rows = (await tx('chunks', 'readonly', (st) => st.index('sess').getAll(sess.id))) || [];
+  const parts = rows.filter((r) => r.seg === seg).sort((a, b) => a.seq - b.seq).map((r) => r.blob);
+  return new Blob(parts, { type: (sess.mime || 'audio/webm').split(';')[0] });
+}
+async function delSess(id) {
+  await tx('chunks', 'readwrite', (st) => { const q = st.index('sess').openKeyCursor(IDBKeyRange.only(id)); q.onsuccess = () => { const c = q.result; if (c) { st.delete(c.primaryKey); c.continue(); } }; return q; });
+  await tx('sess', 'readwrite', (st) => st.delete(id));
+}
+const segCount = (s) => (s.segs || []).length;
+const upCount = (s) => (s.drive || []).filter((d) => d && d.id).length;
+const allUp = (s) => s.state === 'done' && segCount(s) > 0 && (s.segs || []).every((x, i) => (x && x.empty) || ((s.drive || [])[i] || {}).id);
+
+/* ───────── sign in ───────── */
+async function loadNames() {
+  const sel = $('#lname');
+  try {
+    const names = await call('WM_getLoginNames');
+    sel.innerHTML = '<option value="">— เลือกชื่อ · Choose —</option>' + names.map((n) => `<option>${esc(n)}</option>`).join('');
+    const last = store.get('wmr_name'); if (last && names.indexOf(last) !== -1) sel.value = last;
+  } catch (e) { sel.innerHTML = '<option value="">โหลดรายชื่อไม่ได้ · Could not load names</option>'; $('#lmsg').textContent = errMsg(e); }
+}
+async function signIn() {
+  const name = $('#lname').value, pin = $('#lpin').value;
+  if (!name || !pin) return ($('#lmsg').textContent = 'กรอกชื่อและ PIN · Enter name and PIN');
+  $('#lgo').disabled = true; $('#lmsg').textContent = 'กำลังเข้าระบบ… · Signing in…';
+  try {
+    const r = await call('WM_recLogin', name, pin);
+    S.token = r.token; S.user = r.user;
+    store.set('wmr_tok', r.token); store.set('wmr_user', JSON.stringify(r.user)); store.set('wmr_name', name);
+    $('#lpin').value = ''; $('#lmsg').textContent = '';
+    await afterSignIn();
+  } catch (e) { $('#lmsg').textContent = errMsg(e); }
+  $('#lgo').disabled = false;
+}
+function signOut(expired) {
+  S.token = ''; S.user = null; store.set('wmr_tok', null); store.set('wmr_user', null);
+  paintWho();
+  show('#setup', false); show('#login', true);   // while recording the recording card stays; sign in again to keep uploading
+  if (expired) $('#lmsg').textContent = 'หมดเวลาเข้าระบบ กรุณาเข้าใหม่ เสียงที่อัดไว้ยังอยู่ · Session expired — sign in again; your audio is kept';
+  if (!$('#lname').options.length || !$('#lname').value) loadNames();
+}
+function paintWho() {
+  $('#who').innerHTML = S.user ? `${esc(S.user.name)} · <button class="link" id="out">ออก · Sign out</button>` : '';
+  if ($('#out')) $('#out').onclick = () => signOut(false);
+}
+async function afterSignIn() {
+  paintWho(); show('#login', false);
+  if (!R.on) show('#setup', true);
+  await loadMeetings();
+  pump();
+}
+
+/* ───────── meetings ───────── */
+async function loadMeetings() {
+  const sel = $('#msel');
+  sel.innerHTML = '<option>กำลังโหลด… · Loading…</option>';
+  try {
+    S.meetings = await api('WM_recMeetings');
+    sel.innerHTML = S.meetings.map((m) => `<option value="${esc(m.id)}">${esc(m.id)} · ${esc(m.date)} · ${esc(m.title || '')}${m.project && m.project !== m.title ? ' · ' + esc(m.project) : ''}${m.status === 'closed' ? ' (ปิดแล้ว · closed)' : ''}${m.hasTranscript ? ' · มีสรุปแล้ว' : ''}</option>`).join('');
+    const last = store.get('wmr_meeting'); if (last && S.meetings.some((m) => m.id === last)) sel.value = last;
+    if (!S.meetings.length) sel.innerHTML = '<option value="">ยังไม่มีประชุม สร้างในแอปก่อน · Create the meeting in the app first</option>';
+  } catch (e) { sel.innerHTML = `<option value="">${esc(errMsg(e))}</option>`; }
+}
+const meetingLabel = (id) => { const m = S.meetings.find((x) => x.id === id); return m ? `${m.id} · ${m.date} · ${m.title || ''}` : id; };
+
+/* ───────── recording ───────── */
+const R = window.__R = { on: false, paused: false, sess: null, stream: null, mr: null, ctx: null, an: null, tick: null, seg: 0, segFrom: 0, segAcc: 0, accFrom: 0, acc: 0, level: 0, pending: [], wake: null, err: '' };
+const recSecs = () => R.acc + (R.on && !R.paused ? (Date.now() - R.accFrom) / 1000 : 0);
+const segSecs = () => R.segAcc + (R.on && !R.paused ? (Date.now() - R.segFrom) / 1000 : 0);
+const saveCur = () => (R.sess ? putSess(R.sess).catch(() => {}) : Promise.resolve());
+
+function newRecorder(seg) {
+  const opt = { audioBitsPerSecond: 32000 }; if (R.sess.mime) opt.mimeType = R.sess.mime;
+  const mr = new MediaRecorder(R.stream, opt), sid = R.sess.id, sess = R.sess;
+  let seq = 0;
+  mr.ondataavailable = (e) => {
+    if (!e.data || !e.data.size) return;
+    const p = tx('chunks', 'readwrite', (st) => st.add({ sess: sid, seg, seq: seq++, blob: e.data }))
+      .then(() => { sess.bytes = (sess.bytes || 0) + e.data.size; if (R.on && seg === R.seg) sess.segs[seg] = { sec: segSecs() }; return putSess(sess); })
+      .catch((er) => { R.err = 'บันทึกเสียงลงเครื่องไม่ได้ (' + errMsg(er) + ') · Could not save audio on this device'; paint(); });
+    R.pending.push(p); p.then(() => { R.pending = R.pending.filter((x) => x !== p); });
+    if (seg === R.seg && segSecs() >= SEG_SEC) rotate();
+  };
+  mr.onerror = (e) => { R.err = 'ไมค์หยุดทำงาน · The recorder stopped: ' + errMsg(e.error || e); paint(); };
+  mr.start(5000);
+  return mr;
+}
+/* the finished piece is uploaded once its last data is saved on this device */
+function whenStopped(mr) {
+  return new Promise((res) => {
+    if (!mr || mr.state === 'inactive') return res();
+    mr.addEventListener('stop', () => setTimeout(res, 50), { once: true });
+    try { mr.stop(); } catch (e) { res(); }
+  }).then(() => Promise.all(R.pending.slice()));
+}
+function rotate() {
+  if (!R.on || R.rotating) return;
+  R.rotating = true;
+  const old = R.mr, sess = R.sess, done = R.seg;
+  sess.segs[done] = { sec: segSecs() };
+  R.seg++; R.segAcc = 0; R.segFrom = Date.now(); sess.segs[R.seg] = { sec: 0 };
+  R.mr = newRecorder(R.seg);                  // the next piece starts before the old one stops: no gap
+  whenStopped(old).then(() => saveCur()).then(() => pump());
+  R.rotating = false;
+}
+async function wakeOn() {
+  try { if (R.on && $('#keep').checked && navigator.wakeLock && document.visibilityState === 'visible' && !R.wake) { R.wake = await navigator.wakeLock.request('screen'); R.wake.onrelease = () => { R.wake = null; }; } } catch (e) { R.wake = null; }
+}
+async function start() {
+  const mid = $('#msel').value;
+  if (!mid) return alert('เลือกประชุมก่อน · Choose the meeting first');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder || !window.indexedDB)
+    return alert('เบราว์เซอร์นี้อัดเสียงไม่ได้ ใช้ Chrome · This browser cannot record — use Chrome');
+  try { await db(); } catch (e) { return alert('เครื่องนี้เก็บเสียงไว้ในเบราว์เซอร์ไม่ได้ (โหมดไม่ระบุตัวตน?) · This browser cannot save audio (private window?)'); }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } }); }
+  catch (e) { return alert('เปิดไมค์ไม่ได้ กดอนุญาตไมโครโฟนให้หน้านี้ (ไอคอนแม่กุญแจข้างช่องที่อยู่) · Microphone blocked — allow it for this page\n\n' + errMsg(e)); }
+  store.set('wmr_meeting', mid);
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t)) || '';
+  Object.assign(R, { on: true, paused: false, stream, seg: 0, segAcc: 0, acc: 0, err: '', pending: [] });
+  R.sess = { id: 'x' + Date.now(), meetingId: mid, label: meetingLabel(mid), startedAt: Date.now(), segs: [{ sec: 0 }], marks: [], drive: [], state: 'rec', bytes: 0, mime };
+  R.segFrom = R.accFrom = Date.now();
+  await saveCur();
+  R.mr = newRecorder(0);
+  try { const AC = window.AudioContext || window.webkitAudioContext; R.ctx = new AC(); R.an = R.ctx.createAnalyser(); R.an.fftSize = 512; R.ctx.createMediaStreamSource(stream).connect(R.an); } catch (e) { R.an = null; }
+  const buf = new Uint8Array(512);
+  R.tick = setInterval(() => {
+    if (R.an && !R.paused) { R.an.getByteTimeDomainData(buf); let pk = 0; for (let i = 0; i < buf.length; i++) pk = Math.max(pk, Math.abs(buf[i] - 128)); R.level = pk / 128; }
+    if (segSecs() >= SEG_SEC) rotate();
+    paint();
+  }, 500);
+  stream.getAudioTracks().forEach((t) => { t.onended = () => { if (R.on) { R.err = 'ไมค์ถูกปิดจากภายนอก อัดถึงตรงนี้แล้วหยุด · The microphone was turned off — recording stopped here'; stop(); } }; });
+  api('WM_recSaveSession', mid, R.sess).catch(() => {});   // the app can show "still recording"
+  wakeOn();
+  show('#setup', false); show('#recording', true);
+  $('#rmeeting').textContent = 'ลงประชุม · into: ' + R.sess.label;
+  paint(true); renderSessions();
+}
+function pauseResume() {
+  if (!R.on) return;
+  if (!R.paused) { try { R.mr.pause(); } catch (e) {} R.acc = recSecs(); R.segAcc = segSecs(); R.paused = true; }
+  else { try { R.mr.resume(); } catch (e) {} R.accFrom = R.segFrom = Date.now(); R.paused = false; }
+  saveCur(); paint(true);
+}
+function mark() {
+  if (!R.on) return;
+  const t = Math.round(recSecs()); R.sess.marks.push(t); saveCur();
+  $('#mark').textContent = `📌 เริ่มเรื่องใหม่ · New topic (${R.sess.marks.length})`;
+}
+async function stop() {
+  if (!R.on) return;
+  $('#stop').disabled = true;
+  const mr = R.mr, sess = R.sess;
+  sess.segs[R.seg] = { sec: segSecs() };
+  R.acc = recSecs(); R.on = false; R.paused = false;
+  clearInterval(R.tick); R.tick = null;
+  await whenStopped(mr);
+  try { R.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+  try { R.ctx && R.ctx.close(); } catch (e) {}
+  try { R.wake && R.wake.release(); } catch (e) {}
+  sess.state = 'done'; sess.endedAt = Date.now();
+  await putSess(sess).catch(() => {});
+  R.sess = null; R.stream = null; R.mr = null; R.ctx = null;
+  $('#stop').disabled = false; $('#mark').textContent = '📌 เริ่มเรื่องใหม่ · New topic';
+  show('#recording', false); show(S.token ? '#setup' : '#login', true);
+  renderSessions(); pump();
+}
+function paint() {
+  if (!R.on) return;
+  $('#rtime').textContent = mmss(recSecs());
+  $('#rdot').className = 'dot' + (R.paused ? ' p' : '');
+  $('#rstate').textContent = R.paused ? 'พักอัดอยู่ · Paused' : 'กำลังอัดเสียง · Recording';
+  $('#pause').textContent = R.paused ? '▶ อัดต่อ · Resume' : '⏸ พัก · Pause';
+  $('#rlevel').style.width = Math.min(100, Math.round(Math.sqrt(R.level) * 100)) + '%';
+  const s = R.sess;
+  $('#rinfo').textContent = `ส่วนที่ ${R.seg + 1} · เก็บในเครื่องแล้ว ${((s.bytes || 0) / 1048576).toFixed(1)} MB · ขึ้น Drive แล้ว ${upCount(s)} ส่วน · piece ${R.seg + 1}, ${upCount(s)} in Drive`;
+  $('#rerr').textContent = R.err; show('#rerr', !!R.err);
+}
+
+/* ───────── upload to Drive (one piece at a time, retried until it gets through) ───────── */
+const readB64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+function fileName(sess, i) {
+  const ext = /mp4/.test(sess.mime || '') ? 'm4a' : /ogg/.test(sess.mime || '') ? 'ogg' : 'webm';
+  const d = new Date(sess.startedAt), p2 = (n) => String(n).padStart(2, '0');
+  return `${sess.meetingId} อัดสด ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}.${p2(d.getMinutes())} ส่วน${i + 1}.${ext}`;
+}
+async function uploadSeg(sess, i) {
+  const blob = await segBlob(sess, i);
+  if (!blob.size) { sess.segs[i] = Object.assign({}, sess.segs[i], { empty: true }); return; }
+  const { uploadId } = await api('WM_driveStart', sess.meetingId, fileName(sess, i), blob.type || 'audio/webm', blob.size);
+  let off = 0, r = null;
+  while (off < blob.size) {
+    const end = Math.min(off + CHUNK, blob.size);
+    r = await api('WM_driveChunk', uploadId, await readB64(blob.slice(off, end)), off, end >= blob.size);
+    off = end;
+  }
+  if (!r || !r.done) throw new Error('Drive ไม่ยืนยันว่าได้รับไฟล์ครบ · Drive did not confirm the file');
+  sess.drive[i] = { id: r.id }; sess.folder = r.folder || sess.folder;
+}
+/* uploads every finished piece of every recording on this device that is not in Drive yet */
+async function pump() {
+  if (!S.token) return;
+  if (S.uploading) { S.again = true; return; }   // runs once more when the current pass ends
+  S.uploading = true; S.again = false;
+  try {
+    for (const sess of await allSess()) {
+      const live = R.on && R.sess && R.sess.id === sess.id;
+      const s = live ? R.sess : sess;
+      s.drive = s.drive || [];
+      const last = live ? R.seg - 1 : segCount(s) - 1;   // while recording, the current piece is not finished yet
+      let changed = false;
+      for (let i = 0; i <= last; i++) {
+        if ((s.drive[i] && s.drive[i].id) || (s.segs[i] && s.segs[i].empty)) continue;
+        s.upErr = ''; s.upNow = i; renderSessions(); paint();
+        let tries = 0;
+        for (;;) {
+          try { await uploadSeg(s, i); break; }
+          catch (e) {
+            if (e.auth) throw e;
+            if (++tries >= 4) throw Object.assign(e, { sess: s });
+            await sleep([5000, 15000, 30000][tries - 1]);
+          }
+        }
+        changed = true; s.upNow = null;
+        await putSess(s).catch(() => {});
+        renderSessions(); paint();
+      }
+      if (changed || (s.state === 'done' && !s.saved)) {
+        await api('WM_recSaveSession', s.meetingId, s);
+        if (s.state === 'done' && allUp(s)) s.saved = true;
+        await putSess(s).catch(() => {});
+      }
+    }
+  } catch (e) {
+    if (e.sess) { e.sess.upErr = errMsg(e); e.sess.upNow = null; putSess(e.sess).catch(() => {}); }
+    else if (!e.auth) console.warn(e);
+  }
+  S.uploading = false;
+  renderSessions();
+  if (S.again && S.token) setTimeout(pump, 500);
+}
+setInterval(() => { if (navigator.onLine !== false) pump(); }, 60000);
+window.addEventListener('online', () => pump());
+
+/* ───────── recordings on this device ───────── */
+function download(sess) {
+  (sess.segs || []).forEach(async (x, i) => {
+    const b = await segBlob(sess, i); if (!b.size) return;
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fileName(sess, i);
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  });
+}
+async function renderSessions() {
+  let list = [];
+  try { list = await allSess(); } catch (e) { list = []; }
+  if (R.on && R.sess) list = list.map((s) => (s.id === R.sess.id ? R.sess : s));
+  show('#local', list.length > 0);
+  $('#sessions').innerHTML = list.map((s) => {
+    const live = R.on && R.sess && s.id === R.sess.id, n = segCount(s), up = upCount(s), sec = (s.segs || []).reduce((t, x) => t + ((x && x.sec) || 0), 0);
+    let st;
+    if (live) st = `<div class="banner">กำลังอัด · ขึ้น Drive แล้ว ${up} ส่วน ส่วนที่อัดเสร็จจะส่งขึ้นทีละส่วน · Recording; finished pieces upload as you go</div>`;
+    else if (s.state === 'rec') st = `<div class="banner warn">เบราว์เซอร์ปิดไประหว่างอัด เสียงถึงตรงนั้นยังอยู่ · The browser closed while recording — the audio up to then is kept</div>`;
+    else if (allUp(s) && s.saved) st = `<div class="banner ok">✓ ขึ้น Google Drive ครบแล้ว ไปที่แอป Weekly Meeting › สรุปจากไฟล์เสียง › เลือกประชุมนี้ › กด "ใช้เสียงนี้"
+      <span class="en">All in Drive. In the app: Audio summary › choose this meeting › "Use it".</span></div>`;
+    else if (s.upNow != null) st = `<div class="banner">กำลังส่งขึ้น Drive ส่วนที่ ${s.upNow + 1}/${n}… · Uploading…</div>`;
+    else if (s.upErr) st = `<div class="banner bad">ส่งขึ้น Drive ไม่สำเร็จ: ${esc(s.upErr)} · เสียงยังอยู่ในเครื่อง ระบบจะลองใหม่เอง หรือกด "ส่งขึ้น Drive ต่อ"</div>`;
+    else st = `<div class="banner warn">รอส่งขึ้น Drive (${up}/${n} ส่วน) · Waiting to upload</div>`;
+    const canDel = !live && allUp(s) && s.saved;
+    return `<div class="sess"><b>${esc(s.label || s.meetingId)}</b> · ${new Date(s.startedAt).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })} · ${mmss(sec)} · ${n} ส่วน${(s.marks || []).length ? ` · 📌 ${s.marks.length}` : ''}
+      ${st}
+      ${live ? '' : `<div class="row">${!allUp(s) || !s.saved ? `<button class="btn" data-up="${esc(s.id)}" ${S.token ? '' : 'disabled'}>☁ ส่งขึ้น Drive ต่อ · Upload now</button>` : ''}
+        <button class="btn" data-dl="${esc(s.id)}">⬇ ดาวน์โหลด · Download</button>
+        ${s.folder ? `<a class="link" href="${esc(s.folder)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ใน Drive · Open folder</a>` : ''}
+        <button class="btn" data-del="${esc(s.id)}">${canDel ? 'ลบจากเครื่องนี้ · Remove from this device' : 'ลบ · Delete'}</button></div>`}</div>`;
+  }).join('');
+  document.querySelectorAll('[data-up]').forEach((b) => b.onclick = async () => {
+    const s = list.find((x) => x.id === b.dataset.up); if (s && s.state === 'rec') { s.state = 'done'; await putSess(s); }
+    b.disabled = true; pump();
+  });
+  document.querySelectorAll('[data-dl]').forEach((b) => b.onclick = () => download(list.find((x) => x.id === b.dataset.dl)));
+  document.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
+    const s = list.find((x) => x.id === b.dataset.del);
+    const safe = allUp(s) && s.saved;
+    if (!confirm(safe ? 'ลบสำเนาในเครื่องนี้? (ไฟล์ใน Google Drive ยังอยู่) · Remove the copy on this device? (Drive keeps its copy)'
+      : 'เสียงนี้ยังไม่ขึ้น Drive ครบ ถ้าลบจะเอากลับมาไม่ได้ ลบเลยไหม? · This audio is NOT fully in Drive. Delete it for good?')) return;
+    await delSess(s.id); renderSessions();
+  });
+}
+
+/* ───────── start up ───────── */
+window.addEventListener('beforeunload', (e) => { if (R.on || S.uploading) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (R.on && document.visibilityState === 'visible') { wakeOn(); paint(); } });
+$('#lgo').onclick = signIn;
+$('#lpin').addEventListener('keydown', (e) => { if (e.key === 'Enter') signIn(); });
+$('#mref').onclick = loadMeetings;
+$('#start').onclick = start;
+$('#pause').onclick = pauseResume;
+$('#mark').onclick = mark;
+$('#stop').onclick = stop;
+$('#keep').checked = store.get('wmr_keep') === '1';
+$('#keep').onchange = (e) => store.set('wmr_keep', e.target.checked ? '1' : null);
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});   // installable as an app on the phone
+let installEv = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEv = e; show('#install', true); });
+$('#inst').onclick = async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; show('#install', false); };
+(async function boot() {
+  try {   // a recording cut off by a crash is finished here, so it can be uploaded
+    for (const s of await allSess()) if (s.state === 'rec') { s.state = 'done'; s.endedAt = s.endedAt || Date.now(); await putSess(s); }
+  } catch (e) { /* no IndexedDB: start() says so */ }
+  renderSessions();
+  if (S.token && S.user) { afterSignIn().catch(() => {}); }
+  else { show('#login', true); loadNames(); }
+})();
+</script>
+</body>
+</html>
